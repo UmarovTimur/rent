@@ -23,9 +23,9 @@ export default function CustomSelect({
             collection={collection}
             size="md"
             width="full"
-            bg="back"
+            bg="card"
             rounded="full"
-            borderColor={isInvalid ? 'red.500' : 'back'}
+            borderColor={isInvalid ? 'red.500' : 'card'}
             borderWidth="1px"
             value={value}
             onValueChange={(e) => setValue(e.value)}

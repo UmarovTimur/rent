@@ -218,14 +218,20 @@ export default function BasketCard({ price }: CardProps) {
                 <Flex
                     flexDirection="column"
                     flex="2"
-                    height="calc(full - 12px)"
                     py="6px"
+                    // The column ran flush to the card's rounded right edge, which
+                    // only showed once the basket became a full-width tab instead
+                    // of a drawer. `height` used to be calc(full - 12px) — `full`
+                    // is a Chakra token, not CSS, so the browser dropped the whole
+                    // declaration; the flex stretch was doing the work anyway.
+                    pr="16px"
                     justifyContent="space-between"
                     position="relative"
                 >
                     <DeleteProductButton onDelete={() => setIsDeleteDialogOpen(true)} />
 
-                    <Flex paddingRight="45px" alignItems="flex-end" gap="8px">
+                    {/* Clears the delete button: 6px offset + 30px button + gap. */}
+                    <Flex paddingRight="44px" alignItems="flex-end" gap="8px">
                         <Heading color="text" size="2xl" fontWeight="700" whiteSpace="pre-line">
                             {price.name}
                         </Heading>

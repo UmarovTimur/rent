@@ -1,4 +1,4 @@
-﻿import { Alert, Box, Flex, Skeleton, Text } from '@chakra-ui/react'
+﻿import { Alert, Box, Flex, Portal, Skeleton, Text } from '@chakra-ui/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Fuse from 'fuse.js'
 import { useInView } from 'react-intersection-observer'
@@ -6,13 +6,15 @@ import CategoryTitle from './components/CategoryTitle'
 import { useProducts } from '@/hooks/useProducts'
 import Card from './components/Card'
 import ProductPage from '@/assets/product/ProductPage'
-import MotionDrawer from '@/assets/MotionDrawer'
 import { RentalService } from '@/api/RentalService'
 import { useTranslation } from '@/i18n/LanguageContext'
 import { useTripDates } from '@/contexts/TripDatesContext'
 import { Product } from '@/types/Products'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useIsDesktop } from '@/hooks/useIsDesktop'
+import { DrawerContext } from '@/contexts/DrawerContext'
+import { insetTop, insetBottom } from '@/utils/insets'
+import { useCloseOnBack } from '@/hooks/useCloseOnBack'
 
 type MainListProps = {
     categories: string[]
@@ -26,7 +28,7 @@ type CategoryProducts = {
     products: Product[]
 }
 
-const CARD_HEIGHT_PX = 180
+const CARD_HEIGHT_PX = 260
 const CARD_VERTICAL_GAP_PX = 16
 const OVERSCAN_ITEMS = 6
 const OVERSCAN_PX = (CARD_HEIGHT_PX + CARD_VERTICAL_GAP_PX) * OVERSCAN_ITEMS
@@ -36,8 +38,64 @@ type VirtualizedProductCardProps = {
     unavailable?: boolean
 }
 
+/**
+ * The product page opens as a full-screen layer rather than a bottom sheet.
+ *
+ * The sheet's drag-to-dismiss fought Telegram's own swipe-to-minimise gesture,
+ * and the page is long enough that it wanted the whole viewport anyway. It sits
+ * above the bottom nav (which would otherwise cover the add-to-basket footer),
+ * and supplies `onClose` through DrawerContext so ProductPage's existing close
+ * button keeps working unchanged.
+ */
+function ProductOverlay({
+    product,
+    onClose,
+}: {
+    product: Product
+    onClose: () => void
+}) {
+    // Back gesture closes the product page rather than the whole Mini App.
+    useCloseOnBack(onClose)
+
+    // The page underneath must not scroll while the overlay is open, or closing
+    // it drops the user somewhere else in the list.
+    useEffect(() => {
+        const previous = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+        return () => {
+            document.body.style.overflow = previous
+        }
+    }, [])
+
+    const value = useMemo(() => ({ onClose }), [onClose])
+
+    return (
+        <Portal>
+            <DrawerContext.Provider value={value}>
+                <Flex
+                    position="fixed"
+                    inset="0"
+                    zIndex="1000"
+                    bg="back"
+                    direction="column"
+                    // The whole page scrolls as one — image included — rather
+                    // than pinning the header and scrolling only the body, which
+                    // was the bottom-sheet layout this used to be.
+                    overflowY="auto"
+                    // Its close button hugs the left edge, so the page has to
+                    // clear Telegram's floating buttons entirely.
+                    pt={insetTop()}
+                    pb={insetBottom('12px')}
+                >
+                    <ProductPage product={product} />
+                </Flex>
+            </DrawerContext.Provider>
+        </Portal>
+    )
+}
+
 function VirtualizedProductCard({ product, unavailable = false }: VirtualizedProductCardProps) {
-    const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+    const [isOpen, setIsOpen] = useState(false)
     const isDesktop = useIsDesktop()
     const { ref, inView } = useInView({
         threshold: 0,
@@ -45,29 +103,33 @@ function VirtualizedProductCard({ product, unavailable = false }: VirtualizedPro
         skip: isDesktop,
     })
 
-    const shouldRenderCard = isDesktop || inView || isDrawerOpen
+    const shouldRenderCard = isDesktop || inView || isOpen
+
+    const card = (
+        <Card
+            product={product}
+            unavailable={unavailable}
+            onClick={() => setIsOpen(true)}
+        />
+    )
+
+    const overlay = isOpen ? (
+        <ProductOverlay product={product} onClose={() => setIsOpen(false)} />
+    ) : null
 
     if (isDesktop) {
         return (
-            <MotionDrawer
-                trigger={<Card product={product} unavailable={unavailable} />}
-                onOpenChange={setIsDrawerOpen}
-            >
-                <ProductPage product={product} />
-            </MotionDrawer>
+            <>
+                {card}
+                {overlay}
+            </>
         )
     }
 
     return (
-        <Box ref={ref} h={`${CARD_HEIGHT_PX}px`} w="full">
-            {shouldRenderCard ? (
-                <MotionDrawer
-                    trigger={<Card product={product} unavailable={unavailable} />}
-                    onOpenChange={setIsDrawerOpen}
-                >
-                    <ProductPage product={product} />
-                </MotionDrawer>
-            ) : null}
+        <Box ref={ref} h={shouldRenderCard ? 'auto' : `${CARD_HEIGHT_PX}px`} w="full">
+            {shouldRenderCard ? card : null}
+            {overlay}
         </Box>
     )
 }
@@ -277,15 +339,14 @@ export default function MainList({
                 <>
                     <Skeleton h="32px" rounded="26px" />
                     <Box
-                        display={{ base: 'flex', md: 'grid' }}
-                        flexDirection="column"
-                        gridTemplateColumns={{ md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)', xl: 'repeat(4, 1fr)' }}
+                        display="grid"
+                        gridTemplateColumns={{ base: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)', xl: 'repeat(4, 1fr)' }}
                         gap="gap"
                     >
                         {Array(6)
                             .fill(0)
                             .map((_, i) => (
-                                <Skeleton key={i} h={{ base: '140px', md: 'auto' }} aspectRatio={{ md: '2/3' }} rounded="26px" />
+                                <Skeleton key={i} h="auto" aspectRatio="2/3" rounded="26px" />
                             ))}
                     </Box>
                 </>
@@ -316,9 +377,8 @@ export default function MainList({
                         />
 
                         <Box
-                            display={{ base: 'flex', md: 'grid' }}
-                            flexDirection="column"
-                            gridTemplateColumns={{ md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)', xl: 'repeat(4, 1fr)' }}
+                            display="grid"
+                            gridTemplateColumns={{ base: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)', xl: 'repeat(4, 1fr)' }}
                             gap="gap"
                         >
                             {products.map((product) => (

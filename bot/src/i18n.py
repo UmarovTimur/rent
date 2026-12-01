@@ -138,6 +138,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "ru": "Произошла непредвиденная ошибка. Пожалуйста, попробуйте позже.",
         "uz": "Kutilmagan xatolik yuz berdi. Iltimos, keyinroq urinib ko‘ring.",
     },
+    "app_maintenance": {
+        "ru": "🛠 Приложение временно недоступно — ведутся технические работы. Загляните позже.",
+        "uz": "🛠 Ilova vaqtincha ishlamayapti — texnik ishlar olib borilmoqda. Keyinroq qayta urinib ko‘ring.",
+    },
     "banned_notice": {
         "ru": (
             "🚫 <b>Ваш аккаунт заблокирован.</b>\n"

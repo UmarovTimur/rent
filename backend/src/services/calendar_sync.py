@@ -16,6 +16,10 @@ opening each event; cancelled orders have theirs deleted instead.
 import asyncio
 import json
 import logging
+import threading
+
+import google_auth_httplib2
+import httplib2
 
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
@@ -42,16 +46,46 @@ _STATUS_COLOR_ID = {
     "completed": "11",    # Tomato (red) — closed unsuccessfully
 }
 
-_service = None  # module-level cache — built once, reused across calls
+_service = None  # discovery document + request builders; immutable, safe to share
+_credentials = None
+_build_lock = threading.Lock()
 
 
 def _get_service(settings: GoogleCalendarSettings):
-    global _service
-    if _service is None:
-        info = json.loads(settings.service_account_json)
-        credentials = service_account.Credentials.from_service_account_info(info, scopes=_SCOPES)
-        _service = build("calendar", "v3", credentials=credentials, cache_discovery=False)
-    return _service
+    """The service object only builds requests — no socket of its own is used.
+
+    The transport lives in the `http=` passed to `.execute()`; see `_execute`.
+    """
+    global _service, _credentials
+    with _build_lock:
+        if _service is None:
+            info = json.loads(settings.service_account_json)
+            _credentials = service_account.Credentials.from_service_account_info(info, scopes=_SCOPES)
+            _service = build("calendar", "v3", credentials=_credentials, cache_discovery=False)
+        return _service
+
+
+def _execute(request):
+    """Run one Google API request on a connection of its own, retrying once.
+
+    `build()` hands back a service holding a single `httplib2.Http`, whose socket
+    is neither thread-safe nor kept alive by Google indefinitely. Every sync here
+    runs in a fresh `asyncio.to_thread` worker, so sharing that one socket across
+    them raised `BrokenPipeError: [Errno 32]` — either from two threads writing at
+    once, or from the first write after Google had dropped an idle connection.
+
+    So each request gets its own short-lived transport. The retry covers the
+    remaining race where a connection dies between being opened and being used.
+    """
+    try:
+        return request.execute(http=_new_http())
+    except (BrokenPipeError, ConnectionError, TimeoutError, OSError):
+        logger.warning("Google Calendar transport error, retrying once", exc_info=True)
+        return request.execute(http=_new_http())
+
+
+def _new_http():
+    return google_auth_httplib2.AuthorizedHttp(_credentials, http=httplib2.Http(timeout=30))
 
 
 def _order_event_body(order: Order) -> dict | None:
@@ -123,13 +157,13 @@ async def _sync(settings: GoogleCalendarSettings, session: AsyncSession, order: 
         if order.google_event_id:
             event_id = order.google_event_id
             await asyncio.to_thread(
-                lambda: service.events()
-                .patch(calendarId=calendar_id, eventId=event_id, body=body)
-                .execute()
+                lambda: _execute(
+                    service.events().patch(calendarId=calendar_id, eventId=event_id, body=body)
+                )
             )
         else:
             created = await asyncio.to_thread(
-                lambda: service.events().insert(calendarId=calendar_id, body=body).execute()
+                lambda: _execute(service.events().insert(calendarId=calendar_id, body=body))
             )
             order.google_event_id = created["id"]
             await session.commit()
@@ -147,15 +181,15 @@ async def _sync(settings: GoogleCalendarSettings, session: AsyncSession, order: 
         body["colorId"] = _STATUS_COLOR_ID[order.status]
         event_id = order.google_event_id
         await asyncio.to_thread(
-            lambda: service.events()
-            .patch(calendarId=calendar_id, eventId=event_id, body=body)
-            .execute()
+            lambda: _execute(
+                service.events().patch(calendarId=calendar_id, eventId=event_id, body=body)
+            )
         )
 
     elif order.status == "canceled" and order.google_event_id:
         event_id = order.google_event_id
         await asyncio.to_thread(
-            lambda: service.events().delete(calendarId=calendar_id, eventId=event_id).execute()
+            lambda: _execute(service.events().delete(calendarId=calendar_id, eventId=event_id))
         )
         order.google_event_id = None
         await session.commit()

@@ -1,16 +1,17 @@
-import { Drawer, Heading, Flex, CloseButton, Float } from '@chakra-ui/react'
+import { Heading, Flex, Float } from '@chakra-ui/react'
 import { motion } from 'framer-motion'
 import ToConfirmOrder from './components/ToConfirmOrder'
 import BasketCard from './components/BasketCard'
 import { useBasketContext } from '@/contexts/BasketContext'
-import { IoClose } from 'react-icons/io5'
-import { useDrawer } from '@/contexts/DrawerContext.tsx'
+import { SheetHeader, SheetBody, SheetFooter } from '@/components/ui/sheet'
+import { NAV_SPACE, insetBottom } from '@/utils/insets'
+import { useKeyboardOpen } from '@/hooks/useKeyboardOpen'
 import { useTranslation } from '@/i18n/LanguageContext'
 import type { Lang } from '@/i18n/translations'
 
-const MotionHeader = motion(Drawer.Header)
-const MotionBody = motion(Drawer.Body)
-const MotionFooter = motion(Drawer.Footer)
+const MotionHeader = motion(SheetHeader)
+const MotionBody = motion(SheetBody)
+const MotionFooter = motion(SheetFooter)
 
 const getItemCountText = (count: number, lang: Lang) => {
     if (lang === 'uz') return 'dona'
@@ -39,26 +40,16 @@ export const BasketPage = {
             (sum, product) => sum + (product.quantity || 0),
             0
         )
-        const { onClose } = useDrawer()
-
         return (
             <MotionHeader
-                py="24px"
+                pt="8px"
+                pb="20px"
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
             >
-                <CloseButton
-                    position="absolute"
-                    left="20px"
-                    top="20px"
-                    w="fit"
-                    onClick={onClose}
-                    zIndex="10"
-                >
-                    <IoClose />
-                </CloseButton>
-
+                {/* No close button: this is a tab now, and the bottom nav is
+                    what navigates away from it. */}
                 <Heading
                     size="2xl"
                     fontWeight="800"
@@ -67,15 +58,19 @@ export const BasketPage = {
                     position="relative"
                 >
                     {t('cart')}
-                    <Float
-                        placement="middle-end"
-                        opacity="0.5"
-                        fontWeight="500"
-                        fontSize="xs"
-                        offsetX="6"
-                    >
-                        {itemCount} {getItemCountText(itemCount, lang)}
-                    </Float>
+                    {/* An empty basket says so in the middle of the screen
+                        instead of as "0 товаров" tucked beside the title. */}
+                    {itemCount > 0 && (
+                        <Float
+                            placement="middle-end"
+                            opacity="0.5"
+                            fontWeight="500"
+                            fontSize="xs"
+                            offsetX="6"
+                        >
+                            {itemCount} {getItemCountText(itemCount, lang)}
+                        </Float>
+                    )}
                 </Heading>
             </MotionHeader>
         )
@@ -83,35 +78,74 @@ export const BasketPage = {
 
     Body: () => {
         const { basketProducts } = useBasketContext()
+        const { t } = useTranslation()
 
         return (
             <MotionBody
                 px="12px"
-                py="0"
+                pt="0"
+                // Room for the fixed footer that floats over the bottom of the list.
+                pb="80px"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
             >
-                <Flex direction="column" gap="gap">
-                    {basketProducts.map((product) => (
-                        <BasketCard
-                            key={`${product.basket_item_id}`}
-                            price={product}
-                        />
-                    ))}
-                </Flex>
+                {/* minH rather than a percentage height: the tab sizes to its
+                    content now, so a percentage would resolve against nothing. */}
+                {basketProducts.length === 0 ? (
+                    <Flex minH="50vh" align="center" justify="center" px="24px">
+                        <Heading
+                            size="2xl"
+                            fontWeight="700"
+                            textAlign="center"
+                            opacity={0.45}
+                        >
+                            {t('cartEmpty')}
+                        </Heading>
+                    </Flex>
+                ) : (
+                    <Flex direction="column" gap="gap">
+                        {basketProducts.map((product) => (
+                            <BasketCard
+                                key={`${product.basket_item_id}`}
+                                price={product}
+                            />
+                        ))}
+                    </Flex>
+                )}
             </MotionBody>
         )
     },
 
-    Footer: ({ openConfirm }: { openConfirm: () => void }) => (
-        <MotionFooter
-            p="12px"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-        >
-            <ToConfirmOrder openConfirmPage={openConfirm} />
-        </MotionFooter>
-    ),
+    Footer: ({ openConfirm }: { openConfirm: () => void }) => {
+        const { basketProducts } = useBasketContext()
+        const keyboardOpen = useKeyboardOpen()
+
+        // Nothing to check out — offering the button under an "empty basket"
+        // message would contradict it.
+        if (basketProducts.length === 0) return null
+
+        return (
+            <MotionFooter
+                // Pinned above the nav bar rather than sitting after the last
+                // card: the tab is content-height now, so in flow it rides up
+                // against the list. Drops to the screen edge when the keyboard
+                // hides the nav bar.
+                position="fixed"
+                left="0"
+                right="0"
+                bottom={keyboardOpen ? insetBottom('12px') : NAV_SPACE}
+                maxW="1320px"
+                mx="auto"
+                bg="back"
+                zIndex="15"
+                p="12px"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 20 }}
+            >
+                <ToConfirmOrder openConfirmPage={openConfirm} />
+            </MotionFooter>
+        )
+    },
 }

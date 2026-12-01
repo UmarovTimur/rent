@@ -12,6 +12,26 @@ export const BILLING = {
 
 const MINUTE_MS = 60 * 1000
 
+// Mirrors _PAST_BOOKING_GRACE in backend/src/services/rental/service.py. The
+// backend refuses a rental whose start has aged past this, so the UI must block
+// at exactly the same point — block earlier and it forbids orders the server
+// would take, block later and the user only learns at submit time.
+export const PAST_BOOKING_GRACE_MINUTES = 60
+
+/**
+ * True once a basket line's stored rental start is too old for the backend.
+ *
+ * Compares UTC instants, so it is timezone-agnostic: `rental_start` is stored as
+ * a UTC instant and `Date.now()` is one too. No Tashkent wall-clock conversion
+ * belongs here — that is only for what the user types and reads.
+ */
+export const isRentalStartExpired = (rentalStartIso?: string | null): boolean => {
+    if (!rentalStartIso) return false
+    const startMs = new Date(rentalStartIso).getTime()
+    if (Number.isNaN(startMs)) return false
+    return startMs < Date.now() - PAST_BOOKING_GRACE_MINUTES * MINUTE_MS
+}
+
 // All rental times are Tashkent wall time (fixed UTC+5, no DST), regardless
 // of the device timezone — mirrors BILLING_TIMEZONE=Asia/Tashkent on the backend.
 export const TASHKENT_TIMEZONE = 'Asia/Tashkent'

@@ -48,6 +48,12 @@ CARD_NUMBER_DISPLAY = " ".join(
 )
 DEPOSIT_AMOUNT = int(getenv("DEPOSIT_AMOUNT", 100000))
 
+# App state switch: "dev" takes the bot offline (every message/command gets a
+# "temporarily unavailable" reply instead of being processed) without having
+# to stop the container — used while the app isn't ready for real users.
+APP_STATE = (getenv("APP_STATE") or "prod").strip().lower()
+MAINTENANCE_MODE = APP_STATE == "dev"
+
 # Pickup point sent to the client (Telegram location pin) after a confirmed
 # receipt. One source of truth so the coordinates aren't scattered as literals.
 PICKUP_LATITUDE = 41.271367

@@ -12,6 +12,7 @@ import { ProductService } from '@/api/ProductService'
 import { Product, Ingredient } from '@/types/Products'
 import { useTripDates } from '@/contexts/TripDatesContext'
 import { useTranslation } from '@/i18n/LanguageContext'
+import { isRentalStartExpired } from '@/utils/rental'
 
 export type ProductWithQuantity = Product & {
     quantity: number
@@ -26,6 +27,12 @@ type BasketContextType = {
     loading: boolean
     error: string
     basketProducts: ProductWithQuantity[]
+    /**
+     * A basket line's rental window has aged into the past while it sat here.
+     * The backend refuses such an order, so checkout must be blocked rather than
+     * failing at submit time with a generic error.
+     */
+    hasExpiredRental: boolean
     refreshBasket: () => Promise<void>
     addToBasket: (
         productId: number,
@@ -45,6 +52,7 @@ const BasketContext = createContext<BasketContextType>({
     loading: false,
     error: '',
     basketProducts: [],
+    hasExpiredRental: false,
     refreshBasket: async () => {},
     addToBasket: async () => false,
     updateQuantity: async () => {},
@@ -273,13 +281,18 @@ export const BasketProvider = ({
         return false
     }
 
+    const basketProducts = getBasketProducts()
+
     return (
         <BasketContext.Provider
             value={{
                 basket,
                 loading,
                 error,
-                basketProducts: getBasketProducts(),
+                basketProducts,
+                hasExpiredRental: basketProducts.some((item) =>
+                    isRentalStartExpired(item.rental_start)
+                ),
                 refreshBasket,
                 addToBasket,
                 updateQuantity,

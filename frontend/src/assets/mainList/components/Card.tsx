@@ -44,10 +44,10 @@ export default function Card({ product, onClick, unavailable = false }: CardProp
             overflow="hidden"
             bg="card"
             w="full"
-            h={{ base: '180px', md: 'auto' }}
-            justifyContent={{ base: 'space-between', md: 'flex-start' }}
-            alignItems={{ base: 'center', md: 'stretch' }}
-            flexDirection={{ base: 'row', md: 'column' }}
+            h="auto"
+            justifyContent="flex-start"
+            alignItems="stretch"
+            flexDirection="column"
             p="0"
             gap="0"
             zIndex="0"
@@ -60,10 +60,9 @@ export default function Card({ product, onClick, unavailable = false }: CardProp
             <Box
                 position="relative"
                 flexShrink={0}
-                h={{ base: 'full', md: 'auto' }}
-                w={{ base: '132px', md: 'full' }}
-                marginRight={{ base: '20px', md: '0' }}
-                aspectRatio={{ md: '2/3' }}
+                h="auto"
+                w="full"
+                aspectRatio="2/3"
                 overflow="hidden"
                 onMouseMove={handleMouseMove}
                 onMouseLeave={handleMouseLeave}
@@ -128,23 +127,23 @@ export default function Card({ product, onClick, unavailable = false }: CardProp
             <Flex
                 flexDirection="column"
                 flex={1}
-                height={{ base: 'full', md: 'auto' }}
-                width={{ base: 'auto', md: 'full' }}
-                pb="12px"
-                pt={{ base: '6px', md: '12px' }}
-                px={{ base: '0', md: '14px' }}
+                height="auto"
+                width="full"
+                pb={{ base: '8px', md: '12px' }}
+                pt={{ base: '8px', md: '12px' }}
+                px={{ base: '10px', md: '14px' }}
                 justifyContent="space-between"
-                gap={{ md: '8px' }}
+                gap={{ base: '4px', md: '8px' }}
             >
                 <Heading
                     color="text"
                     textAlign="left"
-                    w={{ base: '95%', md: 'full' }}
-                    size={{ base: '2xl', md: 'lg' }}
+                    w="full"
+                    size={{ base: 'xs', md: 'lg' }}
                     fontWeight="700"
                     textWrap="wrap"
                     whiteSpace="pre-line"
-                    lineClamp={{ md: 2 }}
+                    lineClamp={2}
                 >
                     {product.name}
                 </Heading>
@@ -155,20 +154,21 @@ export default function Card({ product, onClick, unavailable = false }: CardProp
                     opacity="50%"
                     lineClamp="2"
                     textAlign="left"
-                    w={{ base: '95%', md: 'full' }}
+                    w="full"
                     lineHeight="15px"
-                    fontSize="xs"
+                    fontSize="2xs"
                     mb="4px"
+                    display={{ base: 'none', md: 'block' }}
                 >
                     {product.description}
                 </Text>
 
                 <Flex
                     flexWrap="wrap"
-                    gap="10px"
+                    gap={{ base: '6px', md: '10px' }}
                     justifyContent="space-between"
                     alignItems="center"
-                    w={{ base: 'calc(100% - 12px)', md: 'full' }}
+                    w="full"
                 >
                     <Flex
                         h="hb"
@@ -176,9 +176,9 @@ export default function Card({ product, onClick, unavailable = false }: CardProp
                         color="text"
                         alignItems="center"
                         justifyContent="center"
-                        px="16px"
+                        px={{ base: '10px', md: '16px' }}
                         rounded="full"
-                        fontSize="s"
+                        fontSize={{ base: '2xs', md: 's' }}
                         fontWeight="500"
                     >
                         <Mark color="accent">{formatPriceK(product.display_price ?? product.price)}&nbsp;</Mark>{t('perDay')}
@@ -190,7 +190,7 @@ export default function Card({ product, onClick, unavailable = false }: CardProp
                         color="text"
                         alignItems="center"
                         justifyContent="center"
-                        px="20px"
+                        px={{ base: '14px', md: '20px' }}
                         rounded="full"
                         fontWeight="600"
                         fontSize="xl"

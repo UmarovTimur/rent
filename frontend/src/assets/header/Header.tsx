@@ -2,23 +2,14 @@ import {
     Flex,
     Heading,
     Box,
-    Center,
     Text,
-    Button,
-    Link,
     Input,
     Alert,
 } from '@chakra-ui/react'
 // import Bonuses from './components/Bonuses.tsx'
-import ProfileButton from './components/ProfileButton.tsx'
-import TashkentClock from './components/TashkentClock.tsx'
 import PromoGroup from './components/promoList/PromoGroup.tsx'
 import CategoriesGroup from './components/categoriesNavigation/CategoriesGroup.tsx'
-import MotionDrawer from '@/assets/MotionDrawer.tsx'
-import ProfilePage from '@/assets/profile/ProfilePage.tsx'
-import { useUserContext } from '@/contexts/UserContext'
 import { useTripDates } from '@/contexts/TripDatesContext'
-import { ADMIN_URL } from '@/config'
 import { addDaysToInputDate, formatInputDate } from '@/utils/rental'
 import { useTranslation } from '@/i18n/LanguageContext'
 
@@ -148,7 +139,6 @@ export default function Header({
     searchQuery,
     setSearchQuery,
 }: HeaderProps) {
-    const { user } = useUserContext()
     const { t } = useTranslation()
     const {
         startDate,
@@ -174,61 +164,9 @@ export default function Header({
 
     return (
         <>
-            <Box
-                position="sticky"
-                top="0"
-                bg="back"
-                px="gap"
-                pb="gap"
-                // In Telegram fullscreen mode the native close/⋮ buttons float over
-                // the webview, so lift the header content below them. Both insets
-                // resolve to ~0 in normal mode (and on older clients via fallback).
-                pt="calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + 16px)"
-                zIndex="3"
-                w="100%"
-            >
-                <Box position="relative">
-                    <Flex justify="space-between" alignItems="center">
-                        {/* <Bonuses /> */}
-                        <TashkentClock />
-                        <MotionDrawer trigger={<ProfileButton />}>
-                            <ProfilePage />
-                        </MotionDrawer>
-                    </Flex>
-
-                    <Center
-                        h="hb"
-                        w="full"
-                        position="absolute"
-                        top="0"
-                        pointerEvents="none"
-                    >
-                        <Heading color="text" fontWeight="800" size="2xl">
-                            Меню
-                        </Heading>
-                    </Center>
-
-                    {user && user.is_admin && (
-                        <Link
-                            href={ADMIN_URL}
-                            pos="absolute"
-                            top="0"
-                            right="40px"
-                        >
-                            <Button bg="gray" rounded="full" h="hb" px="16px">
-                                <Text
-                                    color="text"
-                                    fontWeight="600"
-                                    fontSize="xs"
-                                >
-                                    Админ
-                                </Text>
-                            </Button>
-                        </Link>
-                    )}
-                </Box>
-            </Box>
-
+            {/* No sticky bar at all: nothing floats over the content. The top
+                safe-area padding lives on the scrolling tab container in
+                App.tsx, and the admin link moved to the Profile tab. */}
             <PromoGroup />
 
             <Box p="gap" pb="gap">

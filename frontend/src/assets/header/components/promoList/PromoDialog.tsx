@@ -2,6 +2,7 @@ import { Box, CloseButton, Dialog, Flex, Image, Portal } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
 import PromoCard from './PromoCard'
 import { promoMediaSrc } from '@/utils/media'
+import { insetTop } from '@/utils/insets'
 
 type PromoDialogProps = {
     frames: string[]
@@ -68,7 +69,7 @@ export default function PromoDialog({ frames, isViewed, onView }: PromoDialogPro
                             <Flex
                                 gap="4px"
                                 pos="absolute"
-                                top="calc(var(--tg-safe-area-inset-top, 0px) + 10px)"
+                                top={insetTop('10px')}
                                 left="10px"
                                 right="10px"
                                 zIndex={3}
@@ -105,7 +106,7 @@ export default function PromoDialog({ frames, isViewed, onView }: PromoDialogPro
                             <CloseButton
                                 size="sm"
                                 pos="absolute"
-                                top="calc(var(--tg-safe-area-inset-top, 0px) + 16px)"
+                                top={insetTop('16px')}
                                 right="12px"
                                 zIndex={4}
                                 onClick={() => setOpen(false)}

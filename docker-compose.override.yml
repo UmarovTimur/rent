@@ -1,7 +1,7 @@
 services:
-  backend:
-    ports: []
-
+  # NOTE: Compose merges `ports` lists across files (append), it does not
+  # replace them — an empty list here does NOT remove the base file's ports.
+  # Both files now bind to 127.0.0.1 directly instead of relying on that.
   db:
     ports:
-      - "5439:5432"
+      - "127.0.0.1:5439:5432"

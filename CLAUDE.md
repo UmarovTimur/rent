@@ -4,6 +4,8 @@ This file gives Claude Code (and other contributors) the architectural map of th
 
 ## Project overview
 
+> Current, accurate domain/architecture description: see `PROJECT.md` (the paragraph below is legacy and understates the rental domain).
+
 **ShawaBear** is a Telegram Mini-App for food ordering: browse a menu, add items to a cart, place orders — all inside Telegram. The codebase has since grown a second domain, **product rentals** (`ProductRental` / `ProductRentalSlot` models, `rental` service, `RentalService` on the frontend), bolted onto the original food-ordering app. The Postgres database is still named `rent`, a holdover from before the rental feature existed — that's just legacy naming, not a hint about scope.
 
 The system has three deployable components that talk to each other over HTTP/Telegram:

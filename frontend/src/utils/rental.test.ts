@@ -19,6 +19,8 @@ import {
     previewLineTotalWithAddons,
     tashkentDateTimeToUtcIso,
     utcIsoToTashkentParts,
+    isRentalStartExpired,
+    PAST_BOOKING_GRACE_MINUTES,
 } from './rental'
 
 const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000
@@ -202,5 +204,35 @@ describe('getEveningGraceExplanationRu', () => {
 
     it('null for daytime pickup', () => {
         expect(getEveningGraceExplanationRu(d(FRI, 12))).toBeNull()
+    })
+})
+
+describe('isRentalStartExpired', () => {
+    // Mirrors _PAST_BOOKING_GRACE in backend/src/services/rental/service.py.
+    // If the backend constant moves, this assertion is the tripwire.
+    it('grace matches the backend (60 minutes)', () => {
+        expect(PAST_BOOKING_GRACE_MINUTES).toBe(60)
+    })
+
+    const isoMinutesFromNow = (minutes: number) =>
+        new Date(Date.now() + minutes * 60_000).toISOString()
+
+    it('future start is not expired', () => {
+        expect(isRentalStartExpired(isoMinutesFromNow(60))).toBe(false)
+    })
+
+    it('inside the grace window is still accepted', () => {
+        expect(isRentalStartExpired(isoMinutesFromNow(-30))).toBe(false)
+    })
+
+    it('past the grace window is expired', () => {
+        expect(isRentalStartExpired(isoMinutesFromNow(-90))).toBe(true)
+    })
+
+    it('missing or unparsable dates never block checkout', () => {
+        // Non-rental basket lines carry no dates and must stay orderable.
+        expect(isRentalStartExpired(null)).toBe(false)
+        expect(isRentalStartExpired(undefined)).toBe(false)
+        expect(isRentalStartExpired('not-a-date')).toBe(false)
     })
 })

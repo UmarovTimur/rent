@@ -20,6 +20,7 @@ import { Toaster } from '@/components/ui/toaster'
 import { AdminAuthService } from '@/api/AdminAuthService'
 import AdminCalendar from '@/assets/admin/AdminCalendar'
 import { useTelegramSafeArea } from '@/hooks/useTelegramSafeArea'
+import { insetTop } from '@/utils/insets'
 
 type AccessState = 'checking' | 'granted' | 'unauthenticated' | 'error'
 
@@ -38,7 +39,7 @@ function AdminNavHeader({ onLogout }: { onLogout?: () => void }) {
             gap="2"
             px="3"
             pb="3"
-            pt="calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + 12px)"
+            pt={insetTop('12px')}
             borderBottomWidth="1px"
             wrap="wrap"
             align="center"

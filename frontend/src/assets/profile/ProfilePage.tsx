@@ -1,18 +1,17 @@
 ﻿import {
-    Drawer,
     Heading,
-    CloseButton,
     Icon,
     Center,
     Flex,
     Text,
     Spinner,
     Button,
+    Link,
 } from '@chakra-ui/react'
-import { IoClose } from 'react-icons/io5'
-import { useDrawer } from '@/contexts/DrawerContext'
+import { SheetHeader, SheetBody } from '@/components/ui/sheet'
 import { RiUser3Line, RiLogoutBoxLine } from 'react-icons/ri'
 import { AuthService } from '@/api/AuthService'
+import { ADMIN_URL } from '@/config'
 import { useUserContext } from '@/contexts/UserContext'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
@@ -39,7 +38,6 @@ const formatRentalRange = (start?: string | null, end?: string | null) => {
 }
 
 export default function ProfilePage() {
-    const { onClose } = useDrawer()
     const { user, orderHistory, loading } = useUserContext()
     const { t, lang, setLang } = useTranslation()
     const isWebUser = Boolean(localStorage.getItem('auth_token'))
@@ -113,24 +111,15 @@ export default function ProfilePage() {
 
     return (
         <>
-            <Drawer.Header position="relative">
-                <CloseButton
-                    position="absolute"
-                    left="20px"
-                    top="20px"
-                    w="fit"
-                    zIndex="docked"
-                    onClick={onClose}
-                >
-                    <IoClose />
-                </CloseButton>
-
+            <SheetHeader position="relative" pt="8px" pb="20px">
+                {/* No close button: this is a tab now, and the bottom nav is
+                    what navigates away from it. */}
                 <Heading size="2xl" fontWeight="800" textAlign="center" w="full">
                     {t('profileTitle')}
                 </Heading>
-            </Drawer.Header>
+            </SheetHeader>
 
-            <Drawer.Body p="12px">
+            <SheetBody p="12px">
                 <Flex gap="gap">
                     <Center w="100px" h="100px" bg="back" rounded="24px">
                         <Icon as={RiUser3Line} w="60%" h="60%" color="text" />
@@ -167,6 +156,25 @@ export default function ProfilePage() {
                         </Button>
                     ))}
                 </Flex>
+
+                {/* Moved here when the sticky header was removed — admins still
+                    need a way into the panel, and this is an account-level action. */}
+                {user?.is_admin && (
+                    <Flex justify="center" mt="gap">
+                        <Link href={ADMIN_URL}>
+                            <Button
+                                size="sm"
+                                rounded="full"
+                                fontWeight="700"
+                                px="20px"
+                                bg="gray"
+                                color="text"
+                            >
+                                {t('adminPanel')}
+                            </Button>
+                        </Link>
+                    </Flex>
+                )}
 
                 <Heading size="2xl" fontWeight="800" textAlign="center" w="full" py="gap">
                     {t('orderHistory')}
@@ -311,7 +319,7 @@ export default function ProfilePage() {
                         {t('logout')}
                     </Button>
                 )}
-            </Drawer.Body>
+            </SheetBody>
         </>
     )
 }

@@ -1,13 +1,17 @@
-import { ChakraProvider, Alert, Spinner, Center, Box, Heading, Text, Button, Link } from '@chakra-ui/react'
-import { useState, useEffect } from 'react'
+import { ChakraProvider, Alert, Spinner, Center, Box, Flex, Heading, Text, Button, Link } from '@chakra-ui/react'
+import { useState, useEffect, useMemo } from 'react'
 import { system } from './theme.ts'
 import Header from '@/assets/header/Header.tsx'
 import MainList from '@/assets/mainList/MainList.tsx'
 import { useCategories } from '@/hooks/useCategories'
 import { useTelegramSafeArea } from '@/hooks/useTelegramSafeArea'
-import BasketButton from '@/assets/basket/BasketButton.tsx'
-import MotionDrawer from '@/assets/MotionDrawer.tsx'
+import { useKeyboardOpen } from '@/hooks/useKeyboardOpen'
 import { BasketDrawerContent } from '@/assets/basket/BasketDrawer.tsx'
+import ProfilePage from '@/assets/profile/ProfilePage.tsx'
+import BottomNav, { type Tab } from '@/components/BottomNav.tsx'
+import InsetDebug from '@/components/InsetDebug.tsx'
+import { NAV_SPACE, insetTop, insetTopSystem } from '@/utils/insets'
+import { DrawerContext } from '@/contexts/DrawerContext.tsx'
 import OrderSuccessDialog from '@/assets/basket/OrderSuccessDialog.tsx'
 import { BasketProvider } from '@/contexts/BasketContext.tsx'
 import { OrderProvider } from '@/contexts/OrderContext'
@@ -36,6 +40,17 @@ declare global {
                 disableVerticalSwipes?: () => void
                 safeAreaInset?: { top: number; right: number; bottom: number; left: number }
                 contentSafeAreaInset?: { top: number; right: number; bottom: number; left: number }
+                setBottomBarColor?: (color: string) => void
+                version?: string
+                platform?: string
+                BackButton?: {
+                    show?: () => void
+                    hide?: () => void
+                    isVisible?: boolean
+                }
+                isFullscreen?: boolean
+                requestFullscreen?: () => void
+                exitFullscreen?: () => void
                 onEvent?: (event: string, handler: () => void) => void
                 offEvent?: (event: string, handler: () => void) => void
             }
@@ -50,14 +65,36 @@ export default function App() {
     const [confirmActive, setConfirmActive] = useState<boolean>(false)
     const [userId, setUserId] = useState<number | null>(null)
     const [needAuth, setNeedAuth] = useState(false)
+    const [tab, setTab] = useState<Tab>('main')
+
+    // The nav bar hides itself while the keyboard is up, so content stops
+    // reserving its height then — otherwise the checkout button floats above a
+    // gap where the bar used to be.
+    const keyboardOpen = useKeyboardOpen()
+    const contentBottom = keyboardOpen ? '12px' : NAV_SPACE
+
+    // Basket and Profile used to be swipe-to-close drawers, and their inner
+    // components (close buttons, "order placed" handler) still ask the drawer
+    // to close via useDrawer(). As tabs, "close" means "go back to Main", so
+    // the same contract is served from here and those components need no change.
+    const tabAsDrawer = useMemo(
+        () => ({
+            onClose: () => {
+                setTab('main')
+                setConfirmActive(false)
+            },
+        }),
+        []
+    )
 
     useEffect(() => {
         if (categories.length > 0) setActiveCategory(categories[0].name)
     }, [categories])
 
+    // Each tab starts at the top rather than inheriting the previous one's scroll.
     useEffect(() => {
         window.scrollTo(0, 0)
-    }, [])
+    }, [tab])
 
     useTelegramSafeArea()
 
@@ -69,6 +106,15 @@ export default function App() {
             // a slight downward drag while swiping the slider dismisses the app.
             window.Telegram.WebApp.expand?.()
             window.Telegram.WebApp.disableVerticalSwipes?.()
+            // Deliberately NOT fullscreen. Telegram Android does not render the
+            // BackButton in fullscreen — verified on 9.6: `show()` is accepted
+            // and `isVisible` reads true, but the floating Close never becomes a
+            // back arrow. Telegram's normal header on Android already looks like
+            // that floating pill over the content, and there the swap works.
+            window.Telegram.WebApp.exitFullscreen?.()
+            // Match the strip below the nav bar to the page background (Bot API
+            // 7.10+; older clients simply ignore the call).
+            window.Telegram.WebApp.setBottomBarColor?.('bg_color')
         }
 
         const telegramId = window?.Telegram?.WebApp?.initDataUnsafe?.user?.id
@@ -144,41 +190,68 @@ export default function App() {
                 <TripDatesProvider userId={userId}>
                     <BasketProvider userId={userId}>
                         <ChakraProvider value={system}>
-                            <Box maxW="1320px" mx="auto">
-                                <Header
-                                    categories={categories.map((c) => c.name)}
-                                    activeCategory={activeCategory}
-                                    setActiveCategory={setActiveCategory}
-                                    searchQuery={searchQuery}
-                                    setSearchQuery={setSearchQuery}
-                                />
+                            <DrawerContext.Provider value={tabAsDrawer}>
+                                <Box maxW="1320px" mx="auto">
+                                    {tab === 'main' && (
+                                        <Box
+                                            // Full inset: the promo cards below
+                                            // are full-width, so they must clear
+                                            // Telegram's buttons entirely rather
+                                            // than share their line.
+                                            pt={insetTop('12px')}
+                                            pb={contentBottom}
+                                        >
+                                            <Header
+                                                categories={categories.map((c) => c.name)}
+                                                activeCategory={activeCategory}
+                                                setActiveCategory={setActiveCategory}
+                                                searchQuery={searchQuery}
+                                                setSearchQuery={setSearchQuery}
+                                            />
 
-                                <MainList
-                                    categories={categories.map((c) => c.name)}
-                                    activeCategory={activeCategory}
-                                    setActiveCategory={setActiveCategory}
-                                    searchQuery={searchQuery}
-                                />
+                                            <MainList
+                                                categories={categories.map((c) => c.name)}
+                                                activeCategory={activeCategory}
+                                                setActiveCategory={setActiveCategory}
+                                                searchQuery={searchQuery}
+                                            />
+                                        </Box>
+                                    )}
 
-                                <MotionDrawer
-                                    trigger={
-                                        <BasketButton
-                                            openBasketPage={() =>
-                                                setConfirmActive(false)
-                                            }
-                                        />
-                                    }
-                                >
-                                    <BasketDrawerContent
-                                        confirmActive={confirmActive}
-                                        handleBack={() => setConfirmActive(false)}
-                                        handleConfirm={() => setConfirmActive(true)}
-                                    />
-                                </MotionDrawer>
-                            </Box>
+                                    {/* Basket and Profile fill the viewport above the
+                                        nav bar: their bodies scroll internally (flex:1
+                                        + overflow:auto), so the page itself must not. */}
+                                    {tab === 'basket' && (
+                                        <Flex
+                                            direction="column"
+                                            pt={insetTopSystem()}
+                                            pb={contentBottom}
+                                        >
+                                            <BasketDrawerContent
+                                                confirmActive={confirmActive}
+                                                handleBack={() => setConfirmActive(false)}
+                                                handleConfirm={() => setConfirmActive(true)}
+                                            />
+                                        </Flex>
+                                    )}
 
-                            <OrderSuccessDialog />
-                            <Toaster />
+                                    {tab === 'profile' && (
+                                        <Flex
+                                            direction="column"
+                                            pt={insetTopSystem()}
+                                            pb={contentBottom}
+                                        >
+                                            <ProfilePage />
+                                        </Flex>
+                                    )}
+                                </Box>
+
+                                <BottomNav tab={tab} onChange={setTab} />
+
+                                <OrderSuccessDialog />
+                                <Toaster />
+                                <InsetDebug />
+                            </DrawerContext.Provider>
                         </ChakraProvider>
                     </BasketProvider>
                 </TripDatesProvider>

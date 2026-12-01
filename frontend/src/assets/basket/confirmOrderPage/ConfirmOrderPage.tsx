@@ -1,5 +1,4 @@
 import {
-    Drawer,
     Heading,
     CloseButton,
     Icon,
@@ -26,10 +25,13 @@ import { formatInputDate, formatRentalDaysRu } from '@/utils/rental'
 import { formatPriceK } from '@/utils/price'
 import { useTranslation } from '@/i18n/LanguageContext'
 import { PICKUP_ADDRESS } from '@/config'
+import { SheetHeader, SheetBody, SheetFooter } from '@/components/ui/sheet'
+import { CONTENT_INSET_TOP, NAV_SPACE, insetBottom } from '@/utils/insets'
+import { useKeyboardOpen } from '@/hooks/useKeyboardOpen'
 
-const MotionHeader = motion(Drawer.Header)
-const MotionBody = motion(Drawer.Body)
-const MotionFooter = motion(Drawer.Footer)
+const MotionHeader = motion(SheetHeader)
+const MotionBody = motion(SheetBody)
+const MotionFooter = motion(SheetFooter)
 
 export const ConfirmOrderPage = {
     Header: ({ onBack }: { onBack: () => void }) => {
@@ -37,12 +39,22 @@ export const ConfirmOrderPage = {
         return (
             <MotionHeader
                 position="relative"
-                py="24px"
+                pt="8px"
+                pb="20px"
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
             >
-                <CloseButton position="absolute" left="24px" top="20px" onClick={onBack}>
+                {/* The heading is centred and shares this row with Telegram's
+                    buttons happily — they hug the edges. This one does not: it
+                    sits at the left edge, right under Telegram's Close, so it
+                    alone drops below the strip those buttons occupy. */}
+                <CloseButton
+                    position="absolute"
+                    left="24px"
+                    top={CONTENT_INSET_TOP}
+                    onClick={onBack}
+                >
                     <Icon as={IoArrowBackOutline} boxSize={6} />
                 </CloseButton>
                 <Heading size="2xl" fontWeight="800" textAlign="center" w="full">
@@ -71,7 +83,7 @@ export const ConfirmOrderPage = {
         // set once here rather than shown as a selectable field.
         useEffect(() => {
             if (!formState.address) {
-                updateSelectField('address', PICKUP_ADDRESS)
+                updateField('address', PICKUP_ADDRESS)
             }
             // eslint-disable-next-line react-hooks/exhaustive-deps
         }, [])
@@ -79,13 +91,17 @@ export const ConfirmOrderPage = {
         return (
             <MotionBody
                 px="12px"
-                py="0"
+                // Clears the back button overhanging from the header above: it is
+                // absolutely positioned, so it contributes no height of its own.
+                pt="32px"
+                // Room for the fixed footer floating over the bottom of the form.
+                pb="80px"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
             >
-                <Flex direction="column" gap="12px" h="full">
-                    <Box bg="back" rounded="28px" px="24px" py="14px">
+                <Flex direction="column" gap="12px">
+                    <Box bg="card" rounded="28px" px="24px" py="14px">
                         <Text fontWeight="600">{t('rentalPeriod')}</Text>
                         <Text opacity="0.7" fontSize="sm">
                             {formattedStartDate} {startTime} — {formattedEndDate} {endTime}
@@ -99,8 +115,8 @@ export const ConfirmOrderPage = {
                     </Box>
 
                     <Input
-                        bg="back"
-                        borderColor={errors.firstName ? 'red.500' : 'back'}
+                        bg="card"
+                        borderColor={errors.firstName ? 'red.500' : 'card'}
                         outline="none"
                         h="48px"
                         minH="48px"
@@ -113,8 +129,8 @@ export const ConfirmOrderPage = {
                         onChange={(e) => updateField('firstName', e.target.value)}
                     />
                     <Input
-                        bg="back"
-                        borderColor={errors.phone ? 'red.500' : 'back'}
+                        bg="card"
+                        borderColor={errors.phone ? 'red.500' : 'card'}
                         outline="none"
                         h="48px"
                         minH="48px"
@@ -136,7 +152,7 @@ export const ConfirmOrderPage = {
 
                     {availableCoins > 0 && (
                         <Flex
-                            bg="back"
+                            bg="card"
                             h="48px"
                             minH="48px"
                             rounded="full"
@@ -171,17 +187,16 @@ export const ConfirmOrderPage = {
                     )}
 
                     <Textarea
-                        bg="back"
+                        bg="card"
                         borderWidth="0"
                         outline="none"
                         boxShadow="none"
-                        flex="1"
                         rounded="28px"
                         size="md"
                         fontWeight="500"
                         px="24px"
                         py="12px"
-                        minH="48px"
+                        minH="120px"
                         resize="none"
                         placeholder={t('commentPlaceholder')}
                         value={formState.comment}
@@ -196,14 +211,29 @@ export const ConfirmOrderPage = {
         )
     },
 
-    Footer: () => (
-        <MotionFooter
-            p="12px"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-        >
-            <ConfirmOrderButton />
-        </MotionFooter>
-    ),
+    Footer: () => {
+        const keyboardOpen = useKeyboardOpen()
+
+        return (
+            <MotionFooter
+                // Same treatment as the basket footer: pinned above the nav bar
+                // instead of trailing the form, and dropped to the screen edge
+                // once the keyboard hides that bar.
+                position="fixed"
+                left="0"
+                right="0"
+                bottom={keyboardOpen ? insetBottom('12px') : NAV_SPACE}
+                maxW="1320px"
+                mx="auto"
+                bg="back"
+                zIndex="15"
+                p="12px"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 20 }}
+            >
+                <ConfirmOrderButton />
+            </MotionFooter>
+        )
+    },
 }

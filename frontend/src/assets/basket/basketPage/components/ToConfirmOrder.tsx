@@ -3,6 +3,8 @@ import { useBasketContext } from '@/contexts/BasketContext'
 import { useUserContext } from '@/contexts/UserContext'
 import { formatPriceK } from '@/utils/price'
 import { useTranslation } from '@/i18n/LanguageContext'
+import { useState } from 'react'
+import ExpiredRentalDialog from '@/assets/basket/components/ExpiredRentalDialog'
 
 type ToConfirmOrderProps = {
     openConfirmPage: () => void
@@ -11,9 +13,10 @@ type ToConfirmOrderProps = {
 export default function ToConfirmOrder({
     openConfirmPage,
 }: ToConfirmOrderProps) {
-    const { basket } = useBasketContext()
+    const { basket, hasExpiredRental } = useBasketContext()
     const { user } = useUserContext()
     const { t } = useTranslation()
+    const [expiredAlertOpen, setExpiredAlertOpen] = useState(false)
 
     if (user?.is_banned) {
         return (
@@ -35,6 +38,7 @@ export default function ToConfirmOrder({
     }
 
     return (
+        <>
         <Button
             w="full"
             bg="accent"
@@ -45,10 +49,23 @@ export default function ToConfirmOrder({
             rounded="full"
             color="text"
             onClick={() => {
+                // Explain rather than fail: the backend refuses a rental that
+                // already started, and a silent error at submit time is worse
+                // than a dialog here.
+                if (hasExpiredRental) {
+                    setExpiredAlertOpen(true)
+                    return
+                }
                 openConfirmPage()
             }}
         >
             {t('checkout')} - {formatPriceK(basket?.total_price)}
         </Button>
+
+        <ExpiredRentalDialog
+            isOpen={expiredAlertOpen}
+            onClose={() => setExpiredAlertOpen(false)}
+        />
+        </>
     )
 }

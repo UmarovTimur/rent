@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Lightbox from 'yet-another-react-lightbox'
 import Zoom from 'yet-another-react-lightbox/plugins/zoom'
 import 'yet-another-react-lightbox/styles.css'
+import { insetTop } from '@/utils/insets'
 
 type Props = {
     open: boolean
@@ -12,8 +13,7 @@ type Props = {
 }
 
 // Push the lightbox controls below the device notch + Telegram's overlay buttons.
-const TOP_INSET =
-    'calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + env(safe-area-inset-top, 0px))'
+const TOP_INSET = insetTop()
 
 /**
  * Fullscreen image viewer used across the app: swipe to switch images,

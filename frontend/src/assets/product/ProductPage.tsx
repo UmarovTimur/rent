@@ -1,5 +1,4 @@
 import {
-    Drawer,
     Heading,
     Flex,
     CloseButton,
@@ -16,6 +15,7 @@ import CustomNumberInput from './components/CustomNumberInput'
 import ToBasketButton from './components/ToBasketButton'
 import ImageSlider from './components/ImageSlider'
 import { useDrawer } from '@/contexts/DrawerContext'
+import { SheetHeader, SheetBody, SheetFooter } from '@/components/ui/sheet'
 import { useBasketContext } from '@/contexts/BasketContext'
 import { useTripDates } from '@/contexts/TripDatesContext'
 import LimitDialog from './components/LimitDialog'
@@ -352,9 +352,12 @@ export default function ProductPage({ product }: ProductPageProps) {
 
     return (
         <>
-            <Drawer.Header
+            <SheetHeader
                 position="relative"
                 px={{ base: '16px', md: '20px', lg: '24px' }}
+                // The primitive's flex="0" has a 0% basis and can still shrink;
+                // inside a scrolling column that would squash the image.
+                flex="none"
             >
                 <CloseButton
                     position="absolute"
@@ -405,15 +408,19 @@ export default function ProductPage({ product }: ProductPageProps) {
                         {product.name}
                     </Heading>
                 </Flex>
-            </Drawer.Header>
+            </SheetHeader>
 
-            <Drawer.Body
+            <SheetBody
                 px={{ base: '16px', md: '20px', lg: '24px' }}
                 display="flex"
                 alignItems="center"
                 gap="14px"
                 flexDirection="column"
                 alignSelf="stretch"
+                // The overlay scrolls now, not this — the primitive defaults to
+                // flex:1 + overflow:auto, which belonged to the drawer layout.
+                flex="none"
+                overflow="visible"
             >
                 <Flex
                     w="full"
@@ -556,9 +563,17 @@ export default function ProductPage({ product }: ProductPageProps) {
                         )}
                     </Box>
                 </Flex>
-            </Drawer.Body>
+            </SheetBody>
 
-            <Drawer.Footer p={{ base: '12px', md: '16px 20px 20px' }}>
+            <SheetFooter
+                p={{ base: '12px', md: '16px 20px 20px' }}
+                // Sticky, not fixed: it stays at the bottom of the scrolling
+                // overlay without needing to know the overlay's own insets.
+                position="sticky"
+                bottom="0"
+                bg="back"
+                zIndex="1"
+            >
                 <Flex
                     w="full"
                     maxW={{ base: '100%', lg: '920px' }}
@@ -588,7 +603,7 @@ export default function ProductPage({ product }: ProductPageProps) {
                         }))}
                     />
                 </Flex>
-            </Drawer.Footer>
+            </SheetFooter>
 
             <LimitDialog
                 isOpen={showLimitDialog}

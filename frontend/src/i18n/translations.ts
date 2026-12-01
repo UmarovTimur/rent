@@ -45,8 +45,20 @@ export const translations: Record<string, Record<Lang, string>> = {
     gotIt: { ru: 'Понятно', uz: 'Tushunarli' },
     additionally: { ru: 'Дополнительно', uz: 'Qo‘shimcha' },
 
+    // ─── Bottom navigation ────────────────────────────────────────────────
+    navHome: { ru: 'Главная', uz: 'Asosiy' },
+
     // ─── Basket ───────────────────────────────────────────────────────────
     cart: { ru: 'Корзина', uz: 'Savat' },
+    cartEmpty: { ru: 'Корзина пуста', uz: 'Savat bo‘sh' },
+    rentalDatesExpired: {
+        ru: 'Даты аренды прошли',
+        uz: 'Ijara sanalari o‘tib ketdi',
+    },
+    rentalDatesExpiredBody: {
+        ru: 'Период аренды в корзине уже начался. Измените даты аренды на главной — после этого заказ можно будет оформить.',
+        uz: 'Savatdagi ijara muddati allaqachon boshlangan. Asosiy sahifada ijara sanalarini o‘zgartiring — shundan so‘ng buyurtma berish mumkin bo‘ladi.',
+    },
     checkout: { ru: 'Оформить', uz: 'Rasmiylashtirish' },
     order: { ru: 'Заказать', uz: 'Buyurtma berish' },
     removeItemTitle: { ru: 'Удаление товара', uz: 'Mahsulotni o‘chirish' },
@@ -77,6 +89,7 @@ export const translations: Record<string, Record<Lang, string>> = {
 
     // ─── Profile ──────────────────────────────────────────────────────────
     profileTitle: { ru: 'Профиль', uz: 'Profil' },
+    adminPanel: { ru: 'Админ-панель', uz: 'Admin panel' },
     userFallback: { ru: 'Пользователь', uz: 'Foydalanuvchi' },
     usernameHidden: { ru: 'Юзернейм скрыт', uz: 'Foydalanuvchi nomi yashirilgan' },
     coinsBalance: { ru: '🎁 Баллов: {amount}', uz: '🎁 Ballar: {amount}' },

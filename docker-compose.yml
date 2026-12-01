@@ -11,7 +11,7 @@ services:
     volumes:
       - postgres_data_dev:/var/lib/postgresql/data
     ports:
-      - "5438:5432"
+      - "127.0.0.1:5438:5432"
 
   redis:
     image: redis:7
@@ -20,14 +20,14 @@ services:
     networks:
       - my_network
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
   backend:
     build:
       context: backend
     container_name: backend
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - media:/media
       - ./backend:/backend   # live code — изменения применяются без пересборки
@@ -88,6 +88,7 @@ services:
     environment:
       - VITE_API_BASE_URL=
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    restart: unless-stopped
 
   nginx:
     image: nginx:alpine
@@ -102,11 +103,12 @@ services:
       - backend
     networks:
       - my_network
+    restart: unless-stopped
 
   adminer:
     image: adminer
     ports:
-      - "8083:8080"
+      - "127.0.0.1:8083:8080"
     networks:
       - my_network
     depends_on:
